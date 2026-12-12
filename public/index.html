@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بنك الحظ — لوحة الـ 40 خانة</title>
+  <style>
+    :root {
+      --bg: #12151c;
+      --panel: #1b202c;
+      --panel-2: #232a3b;
+      --board-bg: #f6efe2;
+      --ink: #f2f4f8;
+      --muted: #9aa5b8;
+      --dark-ink: #1b1e24;
+      --accent: #e09f3e;
+      --accent-2: #2a9d8f;
+      --danger: #e63946;
+      --border: #313a4f;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      color: var(--accent);
+    }
+
+    .lobby-controls, .action-bar, .bid-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    input, select, button {
+      font-family: inherit;
+      font-size: 0.9rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      padding: 7px 11px;
+    }
+
+    input, select {
+      background: var(--panel-2);
+      color: var(--ink);
+    }
+
+    button {
+      background: var(--accent);
+      color: #14171f;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    button:hover:not(:disabled) { opacity: 0.92; transform: translateY(-1px); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    button.secondary { background: var(--panel-2); color: var(--ink); border: 1px solid var(--border); }
+    button.success { background: var(--accent-2); color: #fff; }
+    button.danger { background: var(--danger); color: #fff; }
+
+    .container {
+      max-width: 1440px;
+      margin: 14px auto;
+      padding: 0 14px;
+      display: grid;
+      grid-template-columns: minmax(520px, 1.35fr) minmax(320px, 0.95fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 1050px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .board {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-width: 780px;
+      margin: 0 auto;
+      background: var(--board-bg);
+      color: var(--dark-ink);
+      border: 3px solid #2b2620;
+      border-radius: 12px;
+      display: grid;
+      grid-template-columns: 1.35fr repeat(9, 1fr) 1.35fr;
+      grid-template-rows: 1.35fr repeat(9, 1fr) 1.35fr;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    }
+
+    .tile {
+      border: 1px solid #8b7e6b;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 2px;
+      font-size: 0.62rem;
+      text-align: center;
+      overflow: hidden;
+      background: #fbf7ef;
+    }
+
+    .tile.corner {
+      background: #efe3cc;
+      font-weight: 700;
+      font-size: 0.68rem;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .tile .color-bar {
+      height: 7px;
+      width: 100%;
+      background: transparent;
+      flex-shrink: 0;
+    }
+
+    .tile .tile-name {
+      font-weight: 700;
+      line-height: 1.15;
+      padding: 0 1px;
+      word-break: break-word;
+    }
+
+    .tile .tile-price {
+      font-size: 0.56rem;
+      color: #4b443c;
+    }
+
+    .tile .owner-badge {
+      font-size: 0.52rem;
+      font-weight: 700;
+      color: #fff;
+      padding: 0 3px;
+      border-radius: 4px;
+      margin: 0 auto;
+      max-width: 95%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tile .buildings {
+      font-size: 0.58rem;
+      letter-spacing: -1px;
+    }
+
+    .tokens {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px;
+      justify-content: center;
+      align-items: center;
+      z-index: 2;
+    }
+
+    .token {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 1.5px solid #fff;
+      box-shadow: 0 0 2px rgba(0,0,0,0.7);
+      display: inline-block;
+    }
+
+    .board-center {
+      grid-column: 2 / 11;
+      grid-row: 2 / 11;
+      background: #efe7d6;
+      border: 1px solid #8b7e6b;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--dark-ink);
+    }
+
+    .center-title {
+      text-align: center;
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #6f4518;
+      margin: 0;
+    }
+
+    .dice-box {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .die {
+      width: 44px;
+      height: 44px;
+      background: #fff;
+      border: 2px solid #2b2620;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-size: 1.25rem;
+      font-weight: 800;
+    }
+
+    .status-banner {
+      background: #fff;
+      border-right: 4px solid var(--accent);
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .turn-meta {
+      font-size: 0.78rem;
+      color: #4b443c;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    .card-box {
+      background: #fffdf8;
+      border: 1px dashed #8b7e6b;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.82rem;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .card h2 {
+      margin: 0 0 8px 0;
+      font-size: 1rem;
+      color: var(--accent);
+    }
+
+    .players-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 8px;
+    }
+
+    .player-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.84rem;
+    }
+
+    .player-item.active-turn {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .player-item.bankrupt {
+      opacity: 0.5;
+      text-decoration: line-through;
+    }
+
+    .prop-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      background: var(--panel-2);
+      padding: 6px 8px;
+      border-radius: 7px;
+      margin-bottom: 6px;
+      font-size: 0.8rem;
+    }
+
+    .prop-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .prop-actions button {
+      padding: 4px 7px;
+      font-size: 0.75rem;
+    }
+
+    .log {
+      max-height: 150px;
+      overflow-y: auto;
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .trade-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 8px 0;
+      font-size: 0.8rem;
+    }
+
+    .trade-box {
+      background: var(--panel-2);
+      padding: 8px;
+      border-radius: 8px;
+      max-height: 130px;
+      overflow-y: auto;
+    }
+
+    .trade-box label {
+      display: block;
+      margin-bottom: 4px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🎲 بنك الحظ — بطابع المدن العربية</h1>
+    <div class="lobby-controls">
+      <input id="playerNameInput" type="text" placeholder="اسم اللاعب" value="لاعب 1" />
+      <select id="maxPlayersSelect">
+        <option value="2">2 لاعبين</option>
+        <option value="3">3 لاعبين</option>
+        <option value="4" selected>4 لاعبين</option>
+      </select>
+      <button id="createRoomBtn">إنشاء غرفة</button>
+      <input id="roomCodeInput" type="text" placeholder="كود الغرفة" style="width: 100px; text-transform: uppercase;" />
+      <button id="joinRoomBtn" class="secondary">انضمام</button>
+      <button id="startGameBtn" class="success" disabled>بدء المباراة</button>
+      <span id="roomBadge" style="font-size: 0.85rem; color: var(--accent);"></span>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="board" class="board">
+      <div class="board-center">
+        <div>
+          <h2 class="center-title">بنك الحظ</h2>
+          <div style="text-align:center; font-size:0.8rem; color:#5a5248;">
+            40 خانة • المدن العربية والقدس • مزادات وبناء ومقايضة
+          </div>
+        </div>
+
+        <div class="dice-box">
+          <div id="die1" class="die">-</div>
+          <div id="die2" class="die">-</div>
+        </div>
+
+        <div id="statusBanner" class="status-banner">أنشئ غرفة أو انضم إلى غرفة للبدء.</div>
+        <div id="turnMeta" class="turn-meta"></div>
+
+        <div id="lastCardBox" class="card-box">
+          <strong>آخر بطاقة مسحوبة:</strong> لا توجد بطاقة بعد.
+        </div>
+
+        <div id="auctionBox" class="card-box" style="display:none; background:#fff3cd; border-color:#d4a017;">
+          <div><strong>🔨 مزاد جارٍ على:</strong> <span id="auctionTileName"></span></div>
+          <div>
+            أعلى عرض: <strong id="auctionHighestBid">0</strong> بواسطة <span id="auctionHighestBidder">-</span>
+            | الوقت المتبقي: <strong id="auctionTimer">0</strong>ث
+          </div>
+          <div class="bid-row" style="margin-top:6px;">
+            <input id="bidAmountInput" type="number" step="10" style="width:95px;" />
+            <button id="placeBidBtn">زايد الآن</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar">
+      <div class="card">
+        <h2>أدوات الدور والحركة</h2>
+        <div class="action-bar">
+          <button id="rollDiceBtn" disabled>🎲 رمي النرد</button>
+          <button id="payJailBtn" class="secondary" disabled>🔓 دفع كفالة السجن (50)</button>
+          <button id="buyPropBtn" class="success" disabled>🏠 شراء العقار</button>
+          <button id="skipActionBtn" class="secondary" disabled>⏩ تخطي</button>
+          <button id="startAuctionBtn" class="secondary" disabled>🔨 طرح للمزاد</button>
+          <button id="endTurnBtn" class="secondary" disabled>⏭️ إنهاء الدور</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>اللاعبون</h2>
+        <div id="playersList" class="players-list"></div>
+      </div>
+
+      <div class="card">
+        <h2>إدارة عقاراتي (بناء • هدم • رهن • فك رهن)</h2>
+        <div id="myPropertiesList">لا تملك عقارات بعد.</div>
+      </div>
+
+      <div class="card">
+        <h2>المقايضة بين اللاعبين</h2>
+        <div id="incomingTradeBox" style="display:none; background:#293548; padding:8px; border-radius:8px; margin-bottom:8px;">
+          <div id="incomingTradeText" style="margin-bottom:6px; font-size:0.84rem;"></div>
+          <div class="action-bar">
+            <button id="acceptTradeBtn" class="success">قبول المقايضة</button>
+            <button id="rejectTradeBtn" class="danger">رفض</button>
+          </div>
+        </div>
+
+        <div class="action-bar">
+          <select id="tradeTargetSelect"></select>
+          <input id="offeredCashInput" type="number" min="0" placeholder="نقد أعرضه" style="width:95px;" />
+          <input id="requestedCashInput" type="number" min="0" placeholder="نقد أطلبه" style="width:95px;" />
+          <button id="proposeTradeBtn" class="secondary">إرسال عرض</button>
+        </div>
+        <div class="trade-grid">
+          <div class="trade-box">
+            <strong>عقارات أعرضها:</strong>
+            <div id="offeredTilesChecklist"></div>
+          </div>
+          <div class="trade-box">
+            <strong>عقارات أطلبها من الطرف الآخر:</strong>
+            <div id="requestedTilesChecklist"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>سجل الأحداث</h2>
+        <div id="eventLog" class="log"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+
+    const PLAYER_COLORS = ["#e63946", "#1d3557", "#2a9d8f", "#9b5de5"];
+    const GROUP_COLORS = {
+      brown: "#7f4f24",
+      light_blue: "#4ea8de",
+      pink: "#d94892",
+      orange: "#f77f00",
+      red: "#d62828",
+      yellow: "#eab308",
+      green: "#2b9348",
+      dark_blue: "#1d3557",
+    };
+
+    const PHASE_LABELS = {
+      LOBBY: "في غرفة الانتظار",
+      WAITING_FOR_ROLL: "بانتظار رمي النرد",
+      ACTION_DECISION: "قرار الشراء أو التخطي أو المزاد",
+      AUCTION: "مزاد علني جارٍ",
+      END_TURN: "جاهز لإنهاء الدور",
+      GAME_OVER: "انتهت المباراة",
+    };
+
+    const TILES = [
+      { id: 0, name: "نقطة الانطلاق (GO)", type: "GO" },
+      { id: 1, name: "أسوان", type: "PROPERTY", group: "brown", price: 60, houseCost: 50 },
+      { id: 2, name: "صندوق المجتمع", type: "COMMUNITY_CHEST" },
+      { id: 3, name: "الأقصر", type: "PROPERTY", group: "brown", price: 60, houseCost: 50 },
+      { id: 4, name: "ضريبة الدخل", type: "TAX", amount: 200 },
+      { id: 5, name: "سكة حديد الشرق", type: "RAILROAD", price: 200 },
+      { id: 6, name: "تونس", type: "PROPERTY", group: "light_blue", price: 100, houseCost: 50 },
+      { id: 7, name: "فرصة", type: "CHANCE" },
+      { id: 8, name: "طرابلس", type: "PROPERTY", group: "light_blue", price: 100, houseCost: 50 },
+      { id: 9, name: "الرباط", type: "PROPERTY", group: "light_blue", price: 120, houseCost: 50 },
+      { id: 10, name: "السجن / زيارة فقط", type: "JAIL" },
+      { id: 11, name: "عمّان", type: "PROPERTY", group: "pink", price: 140, houseCost: 100 },
+      { id: 12, name: "شركة الكهرباء العربية", type: "UTILITY", price: 150 },
+      { id: 13, name: "بيروت", type: "PROPERTY", group: "pink", price: 140, houseCost: 100 },
+      { id: 14, name: "الجزائر", type: "PROPERTY", group: "pink", price: 160, houseCost: 100 },
+      { id: 15, name: "ميناء البحر الأحمر", type: "RAILROAD", price: 200 },
+      { id: 16, name: "دمشق", type: "PROPERTY", group: "orange", price: 180, houseCost: 100 },
+      { id: 17, name: "صندوق المجتمع", type: "COMMUNITY_CHEST" },
+      { id: 18, name: "بغداد", type: "PROPERTY", group: "orange", price: 180, houseCost: 100 },
+      { id: 19, name: "الإسكندرية", type: "PROPERTY", group: "orange", price: 200, houseCost: 100 },
+      { id: 20, name: "استراحة مجانية", type: "FREE_PARKING" },
+      { id: 21, name: "الكويت", type: "PROPERTY", group: "red", price: 220, houseCost: 150 },
+      { id: 22, name: "فرصة", type: "CHANCE" },
+      { id: 23, name: "المنامة", type: "PROPERTY", group: "red", price: 220, houseCost: 150 },
+      { id: 24, name: "مسقط", type: "PROPERTY", group: "red", price: 240, houseCost: 150 },
+      { id: 25, name: "قطار المغرب السريع", type: "RAILROAD", price: 200 },
+      { id: 26, name: "الدوحة", type: "PROPERTY", group: "yellow", price: 260, houseCost: 150 },
+      { id: 27, name: "الرياض", type: "PROPERTY", group: "yellow", price: 260, houseCost: 150 },
+      { id: 28, name: "مؤسسة المياه والطاقة", type: "UTILITY", price: 150 },
+      { id: 29, name: "جدة", type: "PROPERTY", group: "yellow", price: 280, houseCost: 150 },
+      { id: 30, name: "اذهب إلى السجن", type: "GO_TO_JAIL" },
+      { id: 31, name: "القدس", type: "PROPERTY", group: "green", price: 300, houseCost: 200 },
+      { id: 32, name: "أبوظبي", type: "PROPERTY", group: "green", price: 300, houseCost: 200 },
+      { id: 33, name: "صندوق المجتمع", type: "COMMUNITY_CHEST" },
+      { id: 34, name: "دبي", type: "PROPERTY", group: "green", price: 320, houseCost: 200 },
+      { id: 35, name: "مطار الخليج الدولي", type: "RAILROAD", price: 200 },
+      { id: 36, name: "فرصة", type: "CHANCE" },
+      { id: 37, name: "القاهرة", type: "PROPERTY", group: "dark_blue", price: 350, houseCost: 200 },
+      { id: 38, name: "ضريبة الرفاهية", type: "TAX", amount: 100 },
+      { id: 39, name: "الدار البيضاء", type: "PROPERTY", group: "dark_blue", price: 400, houseCost: 200 },
+    ];
+
+    function getGridPosition(tileId) {
+      if (tileId === 0) return { row: 11, col: 11 };
+      if (tileId >= 1 && tileId <= 9) return { row: 11, col: 11 - tileId };
+      if (tileId === 10) return { row: 11, col: 1 };
+      if (tileId >= 11 && tileId <= 19) return { row: 11 - (tileId - 10), col: 1 };
+      if (tileId === 20) return { row: 1, col: 1 };
+      if (tileId >= 21 && tileId <= 29) return { row: 1, col: 1 + (tileId - 20) };
+      if (tileId === 30) return { row: 1, col: 11 };
+      if (tileId >= 31 && tileId <= 39) return { row: 1 + (tileId - 30), col: 11 };
+      return { row: 1, col: 1 };
+    }
+
+    let currentState = null;
+    let lastLoggedMessage = "";
+
+    const boardEl = document.getElementById("board");
+    const centerEl = boardEl.querySelector(".board-center");
+
+    function buildBoardDOM() {
+      boardEl.querySelectorAll(".tile").forEach((el) => el.remove());
+
+      TILES.forEach((tile) => {
+        const pos = getGridPosition(tile.id);
+        const isCorner = [0, 10, 20, 30].includes(tile.id);
+
+        const el = document.createElement("div");
+        el.className = `tile${isCorner ? " corner" : ""}`;
+        el.id = `tile-${tile.id}`;
+        el.style.gridRow = pos.row;
+        el.style.gridColumn = pos.col;
+
+        const colorBar = document.createElement("div");
+        colorBar.className = "color-bar";
+        if (tile.group && GROUP_COLORS[tile.group]) {
+          colorBar.style.background = GROUP_COLORS[tile.group];
+        }
+
+        const nameEl = document.createElement("div");
+        nameEl.className = "tile-name";
+        nameEl.textContent = tile.name;
+
+        const priceEl = document.createElement("div");
+        priceEl.className = "tile-price";
+        if (tile.price) priceEl.textContent = `${tile.price}`;
+        else if (tile.amount) priceEl.textContent = `-${tile.amount}`;
+
+        const buildingsEl = document.createElement("div");
+        buildingsEl.className = "buildings";
+        buildingsEl.id = `buildings-${tile.id}`;
+
+        const ownerEl = document.createElement("div");
+        ownerEl.className = "owner-badge";
+        ownerEl.id = `owner-${tile.id}`;
+        ownerEl.style.display = "none";
+
+        const tokensEl = document.createElement("div");
+        tokensEl.className = "tokens";
+        tokensEl.id = `tokens-${tile.id}`;
+
+        el.appendChild(colorBar);
+        el.appendChild(nameEl);
+        el.appendChild(priceEl);
+        el.appendChild(buildingsEl);
+        el.appendChild(ownerEl);
+        el.appendChild(tokensEl);
+
+        boardEl.insertBefore(el, centerEl);
+      });
+    }
+
+    function appendLog(msg) {
+      if (!msg || msg === lastLoggedMessage) return;
+      lastLoggedMessage = msg;
+      const logEl = document.getElementById("eventLog");
+      const item = document.createElement("div");
+      item.textContent = `• ${msg}`;
+      logEl.prepend(item);
+    }
+
+    function renderGame(state) {
+      currentState = state;
+      const myId = socket.id;
+      const me = state.players.find((p) => p.id === myId);
+      const currentTurnPlayer = state.players.find((p) => p.id === state.currentPlayerId);
+      const isMyTurn = state.currentPlayerId === myId && me && !me.isBankrupt;
+
+      document.getElementById("statusBanner").textContent = state.message || "";
+      appendLog(state.message);
+
+      document.getElementById("turnMeta").textContent = currentTurnPlayer
+        ? `الدور الحالي: ${currentTurnPlayer.name} — الحالة: ${PHASE_LABELS[state.phase] || state.phase}`
+        : "";
+
+      if (typeof state.die1 === "number" && typeof state.die2 === "number") {
+        document.getElementById("die1").textContent = state.die1;
+        document.getElementById("die2").textContent = state.die2;
+      }
+
+      if (state.lastCard) {
+        document.getElementById("lastCardBox").innerHTML =
+          `<strong>${state.lastCard.deckLabel}:</strong> ${state.lastCard.text}`;
+      }
+
+      TILES.forEach((tile) => {
+        document.getElementById(`tokens-${tile.id}`).innerHTML = "";
+        document.getElementById(`buildings-${tile.id}`).textContent = "";
+        const ownerBadge = document.getElementById(`owner-${tile.id}`);
+        ownerBadge.style.display = "none";
+
+        const rec = state.ownership?.[tile.id];
+        if (rec) {
+          const ownerIdx = state.players.findIndex((p) => p.id === rec.ownerId);
+          const ownerPlayer = state.players[ownerIdx];
+          if (ownerPlayer) {
+            ownerBadge.style.display = "inline-block";
+            ownerBadge.style.background = PLAYER_COLORS[ownerIdx % PLAYER_COLORS.length];
+            ownerBadge.textContent = ownerPlayer.name + (rec.mortgaged ? " (مرهون)" : "");
+          }
+          if (rec.houses === 5) {
+            document.getElementById(`buildings-${tile.id}`).textContent = "🏨 فندق";
+          } else if (rec.houses > 0) {
+            document.getElementById(`buildings-${tile.id}`).textContent = "🏠".repeat(rec.houses);
+          }
+        }
+      });
+
+      state.players.forEach((p, idx) => {
+        if (p.isBankrupt) return;
+        const tok = document.createElement("span");
+        tok.className = "token";
+        tok.style.background = PLAYER_COLORS[idx % PLAYER_COLORS.length];
+        tok.title = p.name;
+        document.getElementById(`tokens-${p.position}`)?.appendChild(tok);
+      });
+
+      document.getElementById("startGameBtn").disabled =
+        !(state.phase === "LOBBY" && state.players.length >= 2);
+      document.getElementById("rollDiceBtn").disabled =
+        !(isMyTurn && state.phase === "WAITING_FOR_ROLL");
+      document.getElementById("payJailBtn").disabled =
+        !(isMyTurn && state.phase === "WAITING_FOR_ROLL" && me?.inJail && me?.cash >= 50);
+
+      const currentTile = me ? TILES.find((t) => t.id === me.position) : null;
+      const canBuyHere =
+        isMyTurn &&
+        state.phase === "ACTION_DECISION" &&
+        currentTile &&
+        ["PROPERTY", "RAILROAD", "UTILITY"].includes(currentTile.type) &&
+        !state.ownership?.[currentTile.id] &&
+        me.cash >= currentTile.price;
+
+      document.getElementById("buyPropBtn").disabled = !canBuyHere;
+      document.getElementById("skipActionBtn").disabled =
+        !(isMyTurn && state.phase === "ACTION_DECISION");
+      document.getElementById("startAuctionBtn").disabled =
+        !(isMyTurn && state.phase === "ACTION_DECISION");
+      document.getElementById("endTurnBtn").disabled =
+        !(isMyTurn && state.phase === "END_TURN");
+
+      const auctionBox = document.getElementById("auctionBox");
+      if (state.phase === "AUCTION" && state.auction) {
+        auctionBox.style.display = "block";
+        document.getElementById("auctionTileName").textContent = state.auction.tileName;
+        document.getElementById("auctionHighestBid").textContent = state.auction.highestBid;
+        document.getElementById("auctionHighestBidder").textContent = state.auction.highestBidderName;
+        document.getElementById("auctionTimer").textContent = state.auction.timeLeft;
+        const minBid = state.auction.highestBidderId ? state.auction.highestBid + 10 : 10;
+        const bidInput = document.getElementById("bidAmountInput");
+        if (!bidInput.value || Number(bidInput.value) < minBid) bidInput.value = minBid;
+      } else {
+        auctionBox.style.display = "none";
+      }
+
+      const playersListEl = document.getElementById("playersList");
+      playersListEl.innerHTML = "";
+      state.players.forEach((p, idx) => {
+        const div = document.createElement("div");
+        div.className = `player-item${p.id === state.currentPlayerId ? " active-turn" : ""}${p.isBankrupt ? " bankrupt" : ""}`;
+        const colorDot = `<span class="token" style="background:${PLAYER_COLORS[idx % PLAYER_COLORS.length]}; vertical-align:middle;"></span>`;
+        const turnTag = p.id === state.currentPlayerId ? " ⭐ (دوره)" : "";
+        div.innerHTML = `
+          <div>${colorDot} <strong>${p.name}</strong>${turnTag} ${p.inJail ? "⛓️" : ""}</div>
+          <div>الرصيد: <strong>${p.cash}</strong></div>
+          <div>الموقع: ${TILES[p.position]?.name || p.position}</div>
+        `;
+        playersListEl.appendChild(div);
+      });
+
+      const myPropsEl = document.getElementById("myPropertiesList");
+      const myTileIds = Object.keys(state.ownership || {})
+        .map(Number)
+        .filter((id) => state.ownership[id].ownerId === myId);
+
+      if (!me || myTileIds.length === 0) {
+        myPropsEl.textContent = "لا تملك عقارات بعد.";
+      } else {
+        myPropsEl.innerHTML = "";
+        myTileIds.forEach((tileId) => {
+          const tile = TILES.find((t) => t.id === tileId);
+          const rec = state.ownership[tileId];
+          const row = document.createElement("div");
+          row.className = "prop-row";
+
+          const statusText = rec.mortgaged
+            ? "مرهون"
+            : rec.houses === 5
+            ? "فندق"
+            : `${rec.houses || 0} منزل`;
+
+          const info = document.createElement("span");
+          info.textContent = `${tile.name} (${statusText})`;
+
+          const actions = document.createElement("div");
+          actions.className = "prop-actions";
+
+          if (tile.type === "PROPERTY" && !rec.mortgaged && (rec.houses || 0) < 5) {
+            const bBtn = document.createElement("button");
+            bBtn.textContent = `+بناء (${tile.houseCost || 100})`;
+            bBtn.onclick = () => socket.emit("build_house", { tileId }, (res) => {
+              if (res?.error) alert(res.error);
+            });
+            actions.appendChild(bBtn);
+          }
+
+          if (tile.type === "PROPERTY" && (rec.houses || 0) > 0) {
+            const sBtn = document.createElement("button");
+            sBtn.className = "secondary";
+            sBtn.textContent = "-بيع مبنى";
+            sBtn.onclick = () => socket.emit("sell_house", { tileId }, (res) => {
+              if (res?.error) alert(res.error);
+            });
+            actions.appendChild(sBtn);
+          }
+
+          if (!rec.mortgaged && (rec.houses || 0) === 0) {
+            const mBtn = document.createElement("button");
+            mBtn.className = "secondary";
+            mBtn.textContent = `رهن (+${Math.floor(tile.price / 2)})`;
+            mBtn.onclick = () => socket.emit("mortgage_property", { tileId }, (res) => {
+              if (res?.error) alert(res.error);
+            });
+            actions.appendChild(mBtn);
+          }
+
+          if (rec.mortgaged) {
+            const uBtn = document.createElement("button");
+            uBtn.className = "success";
+            const cost = Math.ceil(Math.floor(tile.price / 2) * 1.1);
+            uBtn.textContent = `فك رهن (-${cost})`;
+            uBtn.onclick = () => socket.emit("unmortgage_property", { tileId }, (res) => {
+              if (res?.error) alert(res.error);
+            });
+            actions.appendChild(uBtn);
+          }
+
+          row.appendChild(info);
+          row.appendChild(actions);
+          myPropsEl.appendChild(row);
+        });
+      }
+
+      const incomingBox = document.getElementById("incomingTradeBox");
+      if (state.pendingTrade && state.pendingTrade.targetId === myId) {
+        const t = state.pendingTrade;
+        const offNames = t.offeredTileIds.map((id) => TILES[id]?.name).join("، ") || "لا شيء";
+        const reqNames = t.requestedTileIds.map((id) => TILES[id]?.name).join("، ") || "لا شيء";
+        incomingBox.style.display = "block";
+        document.getElementById("incomingTradeText").textContent =
+          `عرض من ${t.proposerName}: يعرض [${offNames}] + نقد (${t.offeredCash}) مقابل [${reqNames}] + نقد (${t.requestedCash})`;
+      } else {
+        incomingBox.style.display = "none";
+      }
+
+      renderTradeSelectors(state, myId, myTileIds);
+    }
+
+    function renderTradeSelectors(state, myId, myTileIds) {
+      const targetSelect = document.getElementById("tradeTargetSelect");
+      const prevTarget = targetSelect.value;
+      const others = state.players.filter((p) => p.id !== myId && !p.isBankrupt);
+
+      targetSelect.innerHTML = "";
+      others.forEach((p) => {
+        const opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = p.name;
+        targetSelect.appendChild(opt);
+      });
+      if (prevTarget && others.some((p) => p.id === prevTarget)) {
+        targetSelect.value = prevTarget;
+      }
+
+      const offeredBox = document.getElementById("offeredTilesChecklist");
+      offeredBox.innerHTML = "";
+      myTileIds.forEach((id) => {
+        const lbl = document.createElement("label");
+        lbl.innerHTML = `<input type="checkbox" class="off-tile" value="${id}" /> ${TILES[id]?.name}`;
+        offeredBox.appendChild(lbl);
+      });
+
+      const selectedTargetId = targetSelect.value;
+      const requestedBox = document.getElementById("requestedTilesChecklist");
+      requestedBox.innerHTML = "";
+      const targetTileIds = Object.keys(state.ownership || {})
+        .map(Number)
+        .filter((id) => state.ownership[id].ownerId === selectedTargetId);
+
+      targetTileIds.forEach((id) => {
+        const lbl = document.createElement("label");
+        lbl.innerHTML = `<input type="checkbox" class="req-tile" value="${id}" /> ${TILES[id]?.name}`;
+        requestedBox.appendChild(lbl);
+      });
+    }
+
+    document.getElementById("createRoomBtn").onclick = () => {
+      const playerName = document.getElementById("playerNameInput").value.trim() || "لاعب";
+      const maxPlayers = Number(document.getElementById("maxPlayersSelect").value);
+      socket.emit("create_room", { playerName, maxPlayers }, ({ roomId }) => {
+        document.getElementById("roomBadge").textContent = `رمز الغرفة: ${roomId}`;
+      });
+    };
+
+    document.getElementById("joinRoomBtn").onclick = () => {
+      const playerName = document.getElementById("playerNameInput").value.trim() || "لاعب";
+      const roomId = document.getElementById("roomCodeInput").value.trim().toUpperCase();
+      socket.emit("join_room", { roomId, playerName }, (res) => {
+        if (res?.error) return alert(res.error);
+        document.getElementById("roomBadge").textContent = `رمز الغرفة: ${res.roomId}`;
+      });
+    };
+
+    document.getElementById("startGameBtn").onclick = () => socket.emit("start_game");
+    document.getElementById("rollDiceBtn").onclick = () => socket.emit("roll_dice");
+    document.getElementById("payJailBtn").onclick = () => socket.emit("pay_jail_fine");
+    document.getElementById("buyPropBtn").onclick = () => socket.emit("buy_property");
+    document.getElementById("skipActionBtn").onclick = () => socket.emit("skip_action");
+    document.getElementById("startAuctionBtn").onclick = () => socket.emit("start_auction");
+    document.getElementById("endTurnBtn").onclick = () => socket.emit("end_turn");
+
+    document.getElementById("placeBidBtn").onclick = () => {
+      const amount = Number(document.getElementById("bidAmountInput").value);
+      socket.emit("place_bid", { amount });
+    };
+
+    document.getElementById("tradeTargetSelect").onchange = () => {
+      if (!currentState) return;
+      const myTileIds = Object.keys(currentState.ownership || {})
+        .map(Number)
+        .filter((id) => currentState.ownership[id].ownerId === socket.id);
+      renderTradeSelectors(currentState, socket.id, myTileIds);
+    };
+
+    document.getElementById("proposeTradeBtn").onclick = () => {
+      const targetPlayerId = document.getElementById("tradeTargetSelect").value;
+      const offeredCash = Number(document.getElementById("offeredCashInput").value) || 0;
+      const requestedCash = Number(document.getElementById("requestedCashInput").value) || 0;
+      const offeredTileIds = [...document.querySelectorAll(".off-tile:checked")].map((el) => Number(el.value));
+      const requestedTileIds = [...document.querySelectorAll(".req-tile:checked")].map((el) => Number(el.value));
+
+      socket.emit("propose_trade", {
+        targetPlayerId,
+        offeredCash,
+        requestedCash,
+        offeredTileIds,
+        requestedTileIds,
+      }, (res) => {
+        if (res?.error) alert(res.error);
+      });
+    };
+
+    document.getElementById("acceptTradeBtn").onclick = () =>
+      socket.emit("respond_trade", { accept: true }, (res) => {
+        if (res?.error) alert(res.error);
+      });
+
+    document.getElementById("rejectTradeBtn").onclick = () =>
+      socket.emit("respond_trade", { accept: false });
+
+    socket.on("game_state", renderGame);
+    socket.on("auction_tick", ({ timeLeft }) => {
+      document.getElementById("auctionTimer").textContent = timeLeft;
+    });
+
+    buildBoardDOM();
+  </script>
+</body>
+</html>
